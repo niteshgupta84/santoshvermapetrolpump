@@ -1,0 +1,1599 @@
+	<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PetrolDesk — Pump Manager</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b0c0e;
+  --surface: #13151a;
+  --card: #1a1d24;
+  --card2: #21252e;
+  --border: #2c3040;
+  --border2: #383d4e;
+  --text: #e8edf5;
+  --sub: #7a8299;
+  --muted: #424a5c;
+  --amber: #f5a623;
+  --amber-dim: rgba(245,166,35,0.12);
+  --green: #27c47a;
+  --green-dim: rgba(39,196,122,0.12);
+  --red: #e8503a;
+  --red-dim: rgba(232,80,58,0.12);
+  --blue: #3d9cf5;
+  --blue-dim: rgba(61,156,245,0.12);
+  --purple: #a78bfa;
+  --sidebar: 230px;
+  --font-h: 'Rajdhani', sans-serif;
+  --font-b: 'Nunito', sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-b);font-size:14px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--muted);border-radius:3px}
+input,select,textarea{background:var(--card2);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius-sm);padding:9px 12px;font-family:var(--font-b);font-size:13px;width:100%;outline:none;transition:border-color 0.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--amber)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+button{cursor:pointer;font-family:var(--font-b);font-size:13px;border:none;border-radius:var(--radius-sm);padding:9px 18px;transition:all 0.15s}
+.btn-primary{background:var(--amber);color:#0b0c0e;font-weight:700}
+.btn-primary:hover{background:#f7b545;transform:translateY(-1px)}
+.btn-secondary{background:var(--card2);border:1px solid var(--border2);color:var(--text)}
+.btn-secondary:hover{border-color:var(--amber);color:var(--amber)}
+.btn-danger{background:var(--red-dim);border:1px solid var(--red);color:var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-sm{padding:5px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--sub);border-bottom:1px solid var(--border)}
+td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,0.02)}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.badge-green{background:var(--green-dim);color:var(--green)}
+.badge-red{background:var(--red-dim);color:var(--red)}
+.badge-amber{background:var(--amber-dim);color:var(--amber)}
+.badge-blue{background:var(--blue-dim);color:var(--blue)}
+
+/* LAYOUT */
+#app{display:flex;min-height:100vh}
+#sidebar{
+  width:var(--sidebar);min-width:var(--sidebar);
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:200;
+}
+#main{margin-left:var(--sidebar);flex:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* SIDEBAR */
+.brand{padding:22px 20px 16px;border-bottom:1px solid var(--border)}
+.brand-logo{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.brand-icon{width:34px;height:34px;background:var(--amber);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.brand-name{font-family:var(--font-h);font-size:22px;font-weight:700;letter-spacing:1px;color:var(--text)}
+.brand-sub{font-size:11px;color:var(--sub);letter-spacing:0.5px}
+nav{flex:1;padding:10px 0;overflow-y:auto}
+.nav-group-label{padding:14px 20px 4px;font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;cursor:pointer;color:var(--sub);font-size:13px;font-weight:600;
+  border-left:3px solid transparent;transition:all 0.15s;
+}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.nav-item.active{color:var(--amber);border-left-color:var(--amber);background:var(--amber-dim)}
+.nav-icon{font-size:16px;width:22px;text-align:center}
+.sidebar-bottom{padding:14px 20px;border-top:1px solid var(--border)}
+.pump-info{background:var(--card);border-radius:var(--radius-sm);padding:10px 12px}
+.pump-info-label{font-size:10px;color:var(--sub);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.pump-info-val{font-family:var(--font-h);font-size:16px;font-weight:700;color:var(--amber);margin-top:2px}
+
+/* TOPBAR */
+#topbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.page-title{font-family:var(--font-h);font-size:22px;font-weight:700;letter-spacing:0.5px}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.today-badge{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;color:var(--sub)}
+
+/* CONTENT */
+#content{padding:24px 28px;flex:1}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-family:var(--font-h);font-size:16px;font-weight:700;letter-spacing:0.5px;color:var(--text)}
+.card-sub{font-size:12px;color:var(--sub);margin-top:2px}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-card.amber::before{background:var(--amber)}
+.stat-card.green::before{background:var(--green)}
+.stat-card.red::before{background:var(--red)}
+.stat-card.blue::before{background:var(--blue)}
+.stat-label{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:1px;text-transform:uppercase}
+.stat-value{font-family:var(--font-h);font-size:30px;font-weight:700;margin:6px 0 2px;line-height:1}
+.stat-value.amber{color:var(--amber)}
+.stat-value.green{color:var(--green)}
+.stat-value.red{color:var(--red)}
+.stat-value.blue{color:var(--blue)}
+.stat-change{font-size:12px;color:var(--sub)}
+
+/* GRID LAYOUTS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.gap-20{gap:20px}
+.mb-20{margin-bottom:20px}
+.mb-16{margin-bottom:16px}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:0.5px;text-transform:uppercase}
+.form-actions{display:flex;gap:10px;margin-top:4px}
+
+/* NOZZLE CARD */
+.nozzle-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.nozzle-card{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative}
+.nozzle-card.petrol{border-top:3px solid var(--amber)}
+.nozzle-card.diesel{border-top:3px solid var(--green)}
+.nozzle-card.premium{border-top:3px solid var(--blue)}
+.nozzle-name{font-family:var(--font-h);font-size:16px;font-weight:700}
+.nozzle-type{font-size:11px;color:var(--sub);margin-top:2px;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
+.nozzle-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)}
+.nozzle-row:last-child{border-bottom:none}
+.nozzle-row-label{font-size:11px;color:var(--sub)}
+.nozzle-row-val{font-size:13px;font-weight:700}
+
+/* MODAL */
+.modal-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:500;
+  align-items:center;justify-content:center;backdrop-filter:blur(2px);
+}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:12px;width:520px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-family:var(--font-h);font-size:20px;font-weight:700}
+.modal-close{background:var(--card2);border:1px solid var(--border);color:var(--sub);width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 20px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s}
+.tab.active{color:var(--amber);border-bottom-color:var(--amber)}
+.tab:hover{color:var(--text)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* PAGES */
+.page{display:none}
+.page.active{display:block}
+
+/* CHART */
+.chart-wrap{position:relative;height:220px}
+
+/* REPORT HEADER */
+.report-meta{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.report-meta-item{display:flex;flex-direction:column;gap:3px}
+.report-meta-label{font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.report-meta-val{font-size:16px;font-weight:700;color:var(--text)}
+
+/* TOAST */
+#toast{
+  position:fixed;bottom:28px;right:28px;background:var(--green);color:#0b0c0e;
+  padding:12px 20px;border-radius:var(--radius-sm);font-weight:700;font-size:13px;
+  transform:translateY(80px);opacity:0;transition:all 0.3s;z-index:9999;
+}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.error{background:var(--red);color:#fff}
+
+/* SUMMARY BAR */
+.summary-bar{background:var(--card2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 20px;display:flex;gap:28px;flex-wrap:wrap;margin-bottom:20px}
+.summary-item{display:flex;flex-direction:column;gap:2px}
+.summary-label{font-size:10px;color:var(--sub);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.summary-val{font-size:17px;font-weight:700;font-family:var(--font-h)}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  :root{--sidebar:0px}
+  #sidebar{display:none}
+  #main{margin-left:0}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .grid-2{grid-template-columns:1fr}
+}
+@media(max-width:600px){.stats-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-grid-3{grid-template-columns:1fr 1fr}}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty-icon{font-size:36px;margin-bottom:10px;opacity:0.4}
+.empty-text{font-size:14px;font-weight:500}
+
+/* PRINT */
+@media print{
+  #sidebar,#topbar,.no-print{display:none!important}
+  #main{margin-left:0}
+  body{background:#fff;color:#000}
+  .card{border:1px solid #ccc;background:#fff;break-inside:avoid}
+  .stat-card{border:1px solid #ccc;background:#fff}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <div class="brand-icon">⛽</div>
+        <span class="brand-name">PETROLDESK</span>
+      </div>
+      <div class="brand-sub">Pump Management System</div>
+    </div>
+    <nav>
+      <div class="nav-group-label">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <div class="nav-group-label">Operations</div>
+      <div class="nav-item" onclick="showPage('sales')">
+        <span class="nav-icon">🧾</span> Sales
+      </div>
+      <div class="nav-item" onclick="showPage('purchase')">
+        <span class="nav-icon">🚚</span> Purchases
+      </div>
+      <div class="nav-item" onclick="showPage('nozzles')">
+        <span class="nav-icon">🔩</span> Nozzle Log
+      </div>
+      <div class="nav-group-label">People</div>
+      <div class="nav-item" onclick="showPage('staff')">
+        <span class="nav-icon">👷</span> Staff
+      </div>
+      <div class="nav-group-label">Analytics</div>
+      <div class="nav-item" onclick="showPage('reports')">
+        <span class="nav-icon">📈</span> Monthly Reports
+      </div>
+      <div class="nav-group-label">Settings</div>
+      <div class="nav-item" onclick="showPage('settings')">
+        <span class="nav-icon">⚙️</span> Settings
+      </div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="pump-info">
+        <div class="pump-info-label">Active Since</div>
+        <div class="pump-info-val" id="sb-date">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <!-- TOPBAR -->
+    <div id="topbar">
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="today-badge" id="today-display">—</div>
+        <button class="btn-secondary btn-sm no-print" onclick="exportData()">⬇ Export</button>
+        <button class="btn-secondary btn-sm no-print" onclick="window.print()">🖨 Print</button>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+
+      <!-- ======================== DASHBOARD ======================== -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card amber">
+            <div class="stat-label">Today's Sales</div>
+            <div class="stat-value amber" id="d-today-sales">₹0</div>
+            <div class="stat-change" id="d-today-liters">0 L sold</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Stock In (Today)</div>
+            <div class="stat-value green" id="d-today-purchase">0 L</div>
+            <div class="stat-change" id="d-today-purchase-val">₹0 value</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Active Staff</div>
+            <div class="stat-value blue" id="d-staff-count">0</div>
+            <div class="stat-change">on duty</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">Active Nozzles</div>
+            <div class="stat-value red" id="d-nozzle-count">0</div>
+            <div class="stat-change">dispensing</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-20">
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Sales — Last 7 Days</div><div class="card-sub">Daily revenue trend</div></div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-sales"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div><div class="card-title">Fuel Mix Today</div><div class="card-sub">By fuel type (litres)</div></div>
+            </div>
+            <div class="chart-wrap"><canvas id="chart-fuel"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Recent Sales</div>
+              <button class="btn-secondary btn-sm" onclick="showPage('sales')">View All</button>
+            </div>
+            <div id="d-recent-sales"><div class="empty"><div class="empty-icon">🧾</div><div class="empty-text">No sales yet</div></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Nozzle Status</div>
+              <button class="btn-secondary btn-sm" onclick="showPage('nozzles')">Manage</button>
+            </div>
+            <div id="d-nozzle-status"><div class="empty"><div class="empty-icon">🔩</div><div class="empty-text">No nozzles configured</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== SALES ======================== -->
+      <div class="page" id="page-sales">
+        <div class="card mb-20">
+          <div class="card-header">
+            <div class="card-title">Record Sale</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="s-date">
+            </div>
+            <div class="form-group">
+              <label>Nozzle</label>
+              <select id="s-nozzle"></select>
+            </div>
+            <div class="form-group">
+              <label>Fuel Type</label>
+              <select id="s-fuel">
+                <option value="Petrol">Petrol</option>
+                <option value="Diesel">Diesel</option>
+                <option value="Premium Petrol">Premium Petrol</option>
+                <option value="CNG">CNG</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Litres / Units</label>
+              <input type="number" id="s-liters" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label>Rate per Litre (₹)</label>
+              <input type="number" id="s-rate" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label>Total Amount (₹)</label>
+              <input type="number" id="s-amount" placeholder="Auto-calculated" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label>Payment Mode</label>
+              <select id="s-payment">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI / QR</option>
+                <option value="Card">Card</option>
+                <option value="Credit">Credit (Party)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Staff / Attendant</label>
+              <select id="s-staff-sel"></select>
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label>Notes (optional)</label>
+              <input type="text" id="s-notes" placeholder="Vehicle number, customer name...">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:16px">
+            <button class="btn-primary" onclick="saveSale()">+ Record Sale</button>
+            <button class="btn-secondary" onclick="clearSaleForm()">Clear</button>
+          </div>
+        </div>
+
+        <!-- Filter bar -->
+        <div class="summary-bar">
+          <div class="summary-item">
+            <div class="summary-label">Filter Date</div>
+            <input type="date" id="sf-date" style="width:150px;padding:5px 8px" onchange="renderSalesTable()">
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Fuel Type</div>
+            <select id="sf-fuel" style="width:140px;padding:5px 8px" onchange="renderSalesTable()">
+              <option value="">All</option>
+              <option>Petrol</option><option>Diesel</option><option>Premium Petrol</option><option>CNG</option>
+            </select>
+          </div>
+          <div class="summary-item" style="margin-left:auto">
+            <div class="summary-label">Filtered Total</div>
+            <div class="summary-val amber" id="sf-total">₹0</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Filtered Litres</div>
+            <div class="summary-val green" id="sf-liters">0 L</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Transactions</div>
+            <div class="summary-val blue" id="sf-count">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Sales Ledger</div>
+            <button class="btn-danger btn-sm" onclick="clearAllSales()">Clear All</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Date</th><th>Nozzle</th><th>Fuel</th><th>Litres</th><th>Rate</th><th>Amount</th><th>Payment</th><th>Staff</th><th>Notes</th><th>Action</th></tr></thead>
+              <tbody id="sales-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== PURCHASE ======================== -->
+      <div class="page" id="page-purchase">
+        <div class="card mb-20">
+          <div class="card-header">
+            <div class="card-title">Record Purchase / Delivery</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="p-date">
+            </div>
+            <div class="form-group">
+              <label>Supplier Name</label>
+              <input type="text" id="p-supplier" placeholder="e.g. HPCL, BPCL, IOC...">
+            </div>
+            <div class="form-group">
+              <label>Fuel Type</label>
+              <select id="p-fuel">
+                <option>Petrol</option><option>Diesel</option><option>Premium Petrol</option><option>CNG</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Quantity (Litres)</label>
+              <input type="number" id="p-liters" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label>Rate per Litre (₹)</label>
+              <input type="number" id="p-rate" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label>Total Amount (₹)</label>
+              <input type="number" id="p-amount" placeholder="Auto-calculated" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+              <label>Invoice / Bill No.</label>
+              <input type="text" id="p-invoice" placeholder="INV-001">
+            </div>
+            <div class="form-group">
+              <label>Payment Status</label>
+              <select id="p-status">
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+                <option value="Partial">Partial</option>
+              </select>
+            </div>
+            <div class="form-group" style="grid-column:1/-1">
+              <label>Notes</label>
+              <input type="text" id="p-notes" placeholder="Tanker no., delivery note...">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:16px">
+            <button class="btn-primary" onclick="savePurchase()">+ Record Purchase</button>
+            <button class="btn-secondary" onclick="clearPurchaseForm()">Clear</button>
+          </div>
+        </div>
+
+        <div class="summary-bar">
+          <div class="summary-item">
+            <div class="summary-label">Total Purchases</div>
+            <div class="summary-val amber" id="p-total-val">₹0</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Total Volume</div>
+            <div class="summary-val green" id="p-total-L">0 L</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Pending Payments</div>
+            <div class="summary-val red" id="p-pending-val">₹0</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-label">Records</div>
+            <div class="summary-val blue" id="p-count">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Purchase Records</div>
+            <button class="btn-danger btn-sm" onclick="clearAllPurchases()">Clear All</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Date</th><th>Supplier</th><th>Fuel</th><th>Litres</th><th>Rate</th><th>Amount</th><th>Invoice</th><th>Status</th><th>Notes</th><th>Action</th></tr></thead>
+              <tbody id="purchase-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== NOZZLES ======================== -->
+      <div class="page" id="page-nozzles">
+        <!-- Add nozzle -->
+        <div class="card mb-20">
+          <div class="card-header">
+            <div class="card-title">Add / Configure Nozzle</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nozzle ID / Name</label>
+              <input type="text" id="n-id" placeholder="e.g. N1, Nozzle-A">
+            </div>
+            <div class="form-group">
+              <label>Fuel Type</label>
+              <select id="n-fuel">
+                <option>Petrol</option><option>Diesel</option><option>Premium Petrol</option><option>CNG</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Opening Reading (Meter)</label>
+              <input type="number" id="n-open" placeholder="0.000" step="0.001" min="0">
+            </div>
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="n-date">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:14px">
+            <button class="btn-primary" onclick="addNozzle()">+ Add Nozzle</button>
+          </div>
+        </div>
+
+        <!-- Daily log entry -->
+        <div class="card mb-20">
+          <div class="card-header">
+            <div class="card-title">Daily Nozzle Reading Entry</div>
+            <div class="card-sub">Enter closing meter reading each day</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="nl-date">
+            </div>
+            <div class="form-group">
+              <label>Nozzle</label>
+              <select id="nl-nozzle"></select>
+            </div>
+            <div class="form-group">
+              <label>Opening Reading</label>
+              <input type="number" id="nl-open" placeholder="0.000" step="0.001" min="0">
+            </div>
+            <div class="form-group">
+              <label>Closing Reading</label>
+              <input type="number" id="nl-close" placeholder="0.000" step="0.001" min="0">
+            </div>
+            <div class="form-group">
+              <label>Testing (Loss, L)</label>
+              <input type="number" id="nl-test" placeholder="0.00" step="0.01" value="0" min="0">
+            </div>
+            <div class="form-group">
+              <label>Rate (₹/L)</label>
+              <input type="number" id="nl-rate" placeholder="0.00" step="0.01" min="0">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:14px">
+            <button class="btn-primary" onclick="saveNozzleLog()">+ Save Reading</button>
+          </div>
+        </div>
+
+        <!-- Nozzle status grid -->
+        <div class="card-header mb-16">
+          <div class="card-title">Nozzle Overview</div>
+        </div>
+        <div class="nozzle-grid mb-20" id="nozzle-grid">
+          <div class="empty"><div class="empty-icon">🔩</div><div class="empty-text">No nozzles added yet</div></div>
+        </div>
+
+        <!-- Nozzle log table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Daily Reading Log</div>
+            <div style="display:flex;gap:8px">
+              <input type="date" id="nf-date" style="width:160px;padding:5px 8px" onchange="renderNozzleLog()">
+              <select id="nf-nozzle" style="width:130px;padding:5px 8px" onchange="renderNozzleLog()">
+                <option value="">All Nozzles</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Date</th><th>Nozzle</th><th>Fuel</th><th>Opening</th><th>Closing</th><th>Dispensed (L)</th><th>Testing</th><th>Net (L)</th><th>Rate</th><th>Value</th><th>Action</th></tr></thead>
+              <tbody id="nozzle-log-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== STAFF ======================== -->
+      <div class="page" id="page-staff">
+        <!-- Add staff -->
+        <div class="card mb-20">
+          <div class="card-header">
+            <div class="card-title">Add Staff Member</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="st-name" placeholder="Full Name">
+            </div>
+            <div class="form-group">
+              <label>Role</label>
+              <select id="st-role">
+                <option>Attendant</option><option>Cashier</option><option>Manager</option><option>Security</option><option>Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Phone</label>
+              <input type="tel" id="st-phone" placeholder="+91 9XXXXXXXXX">
+            </div>
+            <div class="form-group">
+              <label>Shift</label>
+              <select id="st-shift">
+                <option>Morning (6AM–2PM)</option>
+                <option>Afternoon (2PM–10PM)</option>
+                <option>Night (10PM–6AM)</option>
+                <option>Full Day</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Salary (₹/month)</label>
+              <input type="number" id="st-salary" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label>Join Date</label>
+              <input type="date" id="st-join">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:14px">
+            <button class="btn-primary" onclick="addStaff()">+ Add Staff</button>
+          </div>
+        </div>
+
+        <!-- Attendance -->
+        <div class="card mb-20">
+          <div class="card-header">
+            <div class="card-title">Attendance Entry</div>
+            <div class="card-sub">Mark daily attendance</div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="att-date">
+            </div>
+            <div class="form-group">
+              <label>Staff Member</label>
+              <select id="att-staff"></select>
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="att-status">
+                <option value="Present">Present</option>
+                <option value="Absent">Absent</option>
+                <option value="Half Day">Half Day</option>
+                <option value="Leave">Leave</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Notes</label>
+              <input type="text" id="att-notes" placeholder="Optional">
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:14px">
+            <button class="btn-primary" onclick="saveAttendance()">Mark Attendance</button>
+          </div>
+        </div>
+
+        <!-- Staff list -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Staff Directory</div>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Shift</th><th>Phone</th><th>Salary</th><th>Join Date</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="staff-table"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Attendance log -->
+        <div class="card" style="margin-top:20px">
+          <div class="card-header">
+            <div class="card-title">Attendance Log</div>
+            <input type="date" id="att-filter" style="width:160px;padding:5px 8px" onchange="renderAttendance()">
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Date</th><th>Staff</th><th>Status</th><th>Notes</th><th>Action</th></tr></thead>
+              <tbody id="attendance-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== REPORTS ======================== -->
+      <div class="page" id="page-reports">
+        <div class="card mb-20">
+          <div class="card-header">
+            <div class="card-title">Monthly Report Generator</div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap">
+            <div class="form-group" style="min-width:160px">
+              <label>Month</label>
+              <input type="month" id="r-month">
+            </div>
+            <button class="btn-primary" onclick="generateReport()">Generate Report</button>
+            <button class="btn-secondary no-print" onclick="window.print()">🖨 Print Report</button>
+          </div>
+        </div>
+
+        <div id="report-output" style="display:none">
+          <div class="report-meta card mb-20">
+            <div class="report-meta-item">
+              <div class="report-meta-label">Period</div>
+              <div class="report-meta-val" id="r-period">—</div>
+            </div>
+            <div class="report-meta-item">
+              <div class="report-meta-label">Total Sales</div>
+              <div class="report-meta-val" style="color:var(--amber)" id="r-total-sales">₹0</div>
+            </div>
+            <div class="report-meta-item">
+              <div class="report-meta-label">Total Purchases</div>
+              <div class="report-meta-val" style="color:var(--green)" id="r-total-purchase">₹0</div>
+            </div>
+            <div class="report-meta-item">
+              <div class="report-meta-label">Gross Profit</div>
+              <div class="report-meta-val" style="color:var(--blue)" id="r-profit">₹0</div>
+            </div>
+            <div class="report-meta-item">
+              <div class="report-meta-label">Total Litres Sold</div>
+              <div class="report-meta-val" id="r-liters">0 L</div>
+            </div>
+          </div>
+
+          <div class="grid-2 mb-20">
+            <div class="card">
+              <div class="card-title mb-16">Daily Sales Trend</div>
+              <div class="chart-wrap"><canvas id="r-chart-daily"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="card-title mb-16">Fuel Type Breakdown</div>
+              <div class="chart-wrap"><canvas id="r-chart-fuel"></canvas></div>
+            </div>
+          </div>
+
+          <div class="grid-2 mb-20">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Sales by Fuel Type</div>
+              </div>
+              <table>
+                <thead><tr><th>Fuel</th><th>Litres</th><th>Amount</th><th>Transactions</th></tr></thead>
+                <tbody id="r-fuel-table"></tbody>
+              </table>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Payment Mode Summary</div>
+              </div>
+              <table>
+                <thead><tr><th>Mode</th><th>Amount</th><th>Count</th></tr></thead>
+                <tbody id="r-payment-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card mb-20">
+            <div class="card-header">
+              <div class="card-title">Nozzle-wise Monthly Summary</div>
+            </div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead><tr><th>Nozzle</th><th>Fuel</th><th>Total Dispensed (L)</th><th>Testing/Loss (L)</th><th>Net Sale (L)</th><th>Value (₹)</th></tr></thead>
+                <tbody id="r-nozzle-table"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Staff Attendance Summary</div>
+            </div>
+            <table>
+              <thead><tr><th>Name</th><th>Role</th><th>Present</th><th>Absent</th><th>Half Day</th><th>Leave</th><th>Attendance %</th></tr></thead>
+              <tbody id="r-staff-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================== SETTINGS ======================== -->
+      <div class="page" id="page-settings">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Pump Details</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px">
+              <div class="form-group">
+                <label>Pump / Station Name</label>
+                <input type="text" id="cfg-name" placeholder="My Petrol Pump">
+              </div>
+              <div class="form-group">
+                <label>Owner Name</label>
+                <input type="text" id="cfg-owner" placeholder="Owner Full Name">
+              </div>
+              <div class="form-group">
+                <label>Location / Address</label>
+                <input type="text" id="cfg-location" placeholder="City, State">
+              </div>
+              <div class="form-group">
+                <label>License No.</label>
+                <input type="text" id="cfg-license" placeholder="License number">
+              </div>
+              <div class="form-group">
+                <label>Phone</label>
+                <input type="tel" id="cfg-phone" placeholder="+91 ...">
+              </div>
+              <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="card mb-20">
+              <div class="card-header">
+                <div class="card-title">Fuel Prices (₹/L)</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div class="form-group"><label>Petrol</label><input type="number" id="price-petrol" placeholder="0.00" step="0.01"></div>
+                <div class="form-group"><label>Diesel</label><input type="number" id="price-diesel" placeholder="0.00" step="0.01"></div>
+                <div class="form-group"><label>Premium Petrol</label><input type="number" id="price-premium" placeholder="0.00" step="0.01"></div>
+                <div class="form-group"><label>CNG (per kg)</label><input type="number" id="price-cng" placeholder="0.00" step="0.01"></div>
+                <button class="btn-primary" onclick="savePrices()">Update Prices</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Data Management</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <p style="color:var(--sub);font-size:12px;line-height:1.6">All data is stored locally in your browser. Export regularly to back up.</p>
+                <button class="btn-secondary" onclick="exportData()">⬇ Export All Data (JSON)</button>
+                <button class="btn-secondary" onclick="importData()">⬆ Import Data (JSON)</button>
+                <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+                <button class="btn-danger" onclick="resetAllData()">🗑 Reset All Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hosting guide -->
+        <div class="card" style="margin-top:20px">
+          <div class="card-header">
+            <div class="card-title">🌐 How to Access From Anywhere (Free)</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:4px">
+            <div style="background:var(--card2);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border)">
+              <div style="font-family:var(--font-h);font-size:15px;font-weight:700;color:var(--amber);margin-bottom:8px">Option 1 — GitHub Pages</div>
+              <div style="color:var(--sub);font-size:12px;line-height:1.8">
+                1. Create free GitHub account<br>
+                2. Create a new repository<br>
+                3. Upload this index.html file<br>
+                4. Enable GitHub Pages in Settings<br>
+                5. Access via <strong style="color:var(--text)">username.github.io/repo</strong>
+              </div>
+            </div>
+            <div style="background:var(--card2);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border)">
+              <div style="font-family:var(--font-h);font-size:15px;font-weight:700;color:var(--green);margin-bottom:8px">Option 2 — Netlify Drop</div>
+              <div style="color:var(--sub);font-size:12px;line-height:1.8">
+                1. Go to <strong style="color:var(--text)">netlify.com</strong><br>
+                2. Drag &amp; drop this HTML file<br>
+                3. Get a free URL instantly<br>
+                4. Share link with anyone<br>
+                5. 100% free forever
+              </div>
+            </div>
+            <div style="background:var(--card2);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border)">
+              <div style="font-family:var(--font-h);font-size:15px;font-weight:700;color:var(--blue);margin-bottom:8px">Option 3 — Local + Mobile</div>
+              <div style="color:var(--sub);font-size:12px;line-height:1.8">
+                1. Save file on laptop/PC<br>
+                2. Open in any browser<br>
+                3. Use Export to share daily<br>
+                4. Works completely offline<br>
+                5. No internet needed
+              </div>
+            </div>
+            <div style="background:var(--card2);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border)">
+              <div style="font-family:var(--font-h);font-size:15px;font-weight:700;color:var(--purple);margin-bottom:8px">⚠ Data Note</div>
+              <div style="color:var(--sub);font-size:12px;line-height:1.8">
+                Data is stored per-browser. Export JSON regularly for backup. For multi-device sync, use Netlify + manual import/export or upgrade to a Firebase backend later.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end #content -->
+  </div><!-- end #main -->
+</div><!-- end #app -->
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// DATA LAYER — localStorage
+// ============================================================
+const DB = {
+  get(key){ try{ return JSON.parse(localStorage.getItem('pd_'+key)||'null') }catch(e){return null} },
+  set(key,val){ localStorage.setItem('pd_'+key, JSON.stringify(val)) },
+  push(key,item){ const arr=DB.get(key)||[]; arr.push(item); DB.set(key,arr); return arr },
+  remove(key,id){ const arr=(DB.get(key)||[]).filter(i=>i.id!==id); DB.set(key,arr); return arr }
+};
+
+// ============================================================
+// HELPERS
+// ============================================================
+const $ = id => document.getElementById(id);
+const fmtINR = n => '₹' + Number(n||0).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtL = n => Number(n||0).toFixed(2) + ' L';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+const today = () => new Date().toISOString().slice(0,10);
+
+function toast(msg, err=false){
+  const t=$('toast'); t.textContent=msg;
+  t.className = err ? 'error' : '';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+function setDefaultDates(){
+  const d=today();
+  ['s-date','p-date','n-date','nl-date','att-date','st-join'].forEach(id=>{if($(id))$(id).value=d});
+  const m = d.slice(0,7);
+  if($('r-month'))$('r-month').value=m;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const pageNames = {
+  dashboard:'Dashboard', sales:'Sales', purchase:'Purchases',
+  nozzles:'Nozzle Log', staff:'Staff', reports:'Monthly Reports', settings:'Settings'
+};
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  $('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.textContent.trim().toLowerCase().includes(pageNames[id].toLowerCase().split(' ')[0]))
+      n.classList.add('active');
+  });
+  $('page-title').textContent = pageNames[id];
+  // refresh
+  if(id==='dashboard') renderDashboard();
+  if(id==='sales'){renderSalesTable(); populateStaffSelect(); populateNozzleSelect()}
+  if(id==='purchase'){renderPurchaseTable();}
+  if(id==='nozzles'){renderNozzleGrid(); renderNozzleLog(); populateNozzleSelects();}
+  if(id==='staff'){renderStaffTable(); renderAttendance(); populateAttStaff();}
+  if(id==='settings') loadSettings();
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+let charts = {};
+const chartOpts = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:'#7a8299',font:{family:'Nunito',size:11},boxWidth:10,padding:12}}},
+  scales:{
+    x:{ticks:{color:'#7a8299',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+    y:{ticks:{color:'#7a8299',font:{size:10}},grid:{color:'rgba(255,255,255,0.06)'}}
+  }
+};
+
+function makeChart(id, type, labels, datasets, extraOpts={}){
+  if(charts[id]) charts[id].destroy();
+  const ctx = $(id);
+  if(!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type, data:{labels, datasets},
+    options: Object.assign({}, chartOpts, extraOpts)
+  });
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard(){
+  const todayStr = today();
+  const sales = DB.get('sales')||[];
+  const purchases = DB.get('purchases')||[];
+  const nozzles = DB.get('nozzles')||[];
+  const staff = DB.get('staff')||[];
+
+  // Today stats
+  const todaySales = sales.filter(s=>s.date===todayStr);
+  const todayRev = todaySales.reduce((a,s)=>a+Number(s.amount),0);
+  const todayL = todaySales.reduce((a,s)=>a+Number(s.liters),0);
+  $('d-today-sales').textContent = fmtINR(todayRev);
+  $('d-today-liters').textContent = fmtL(todayL) + ' sold';
+
+  const todayPurch = purchases.filter(p=>p.date===todayStr);
+  const todayPL = todayPurch.reduce((a,p)=>a+Number(p.liters),0);
+  const todayPV = todayPurch.reduce((a,p)=>a+Number(p.amount),0);
+  $('d-today-purchase').textContent = fmtL(todayPL);
+  $('d-today-purchase-val').textContent = fmtINR(todayPV) + ' value';
+
+  $('d-staff-count').textContent = staff.filter(s=>s.active!==false).length;
+  $('d-nozzle-count').textContent = nozzles.length;
+
+  // Last 7 days sales chart
+  const days=[]; const dayRevs=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().slice(0,10);
+    days.push(ds.slice(5));
+    dayRevs.push(sales.filter(s=>s.date===ds).reduce((a,s)=>a+Number(s.amount),0));
+  }
+  makeChart('chart-sales','bar', days, [{
+    label:'Revenue (₹)', data:dayRevs,
+    backgroundColor:'rgba(245,166,35,0.6)', borderColor:'#f5a623', borderWidth:1.5, borderRadius:4
+  }]);
+
+  // Fuel mix donut
+  const fuels = ['Petrol','Diesel','Premium Petrol','CNG'];
+  const colors = ['#f5a623','#27c47a','#3d9cf5','#a78bfa'];
+  const fuelTotals = fuels.map(f=>todaySales.filter(s=>s.fuel===f).reduce((a,s)=>a+Number(s.liters),0));
+  makeChart('chart-fuel','doughnut', fuels, [{
+    data:fuelTotals, backgroundColor:colors.map(c=>c+'aa'), borderColor:colors, borderWidth:2
+  }], {scales:{x:{display:false},y:{display:false}}});
+
+  // Recent sales
+  const recent = [...sales].reverse().slice(0,6);
+  $('d-recent-sales').innerHTML = recent.length ? `
+    <table><thead><tr><th>Date</th><th>Fuel</th><th>Litres</th><th>Amount</th></tr></thead><tbody>
+    ${recent.map(s=>`<tr>
+      <td>${s.date}</td>
+      <td><span class="badge badge-amber">${s.fuel}</span></td>
+      <td>${fmtL(s.liters)}</td>
+      <td style="color:var(--amber);font-weight:700">${fmtINR(s.amount)}</td>
+    </tr>`).join('')}
+    </tbody></table>` :
+    `<div class="empty"><div class="empty-icon">🧾</div><div class="empty-text">No sales yet</div></div>`;
+
+  // Nozzle status
+  const nozzleLogs = DB.get('nozzleLogs')||[];
+  $('d-nozzle-status').innerHTML = nozzles.length ? `
+    <table><thead><tr><th>Nozzle</th><th>Fuel</th><th>Today Dispensed</th></tr></thead><tbody>
+    ${nozzles.map(n=>{
+      const todayLog = nozzleLogs.filter(l=>l.nozzle===n.id&&l.date===todayStr);
+      const disp = todayLog.reduce((a,l)=>a+Number(l.dispensed||0),0);
+      return `<tr>
+        <td style="font-weight:700">${n.id}</td>
+        <td>${n.fuel}</td>
+        <td>${fmtL(disp)}</td>
+      </tr>`;
+    }).join('')}
+    </tbody></table>` :
+    `<div class="empty"><div class="empty-icon">🔩</div><div class="empty-text">No nozzles configured</div></div>`;
+
+  // Sidebar date
+  const cfg = DB.get('settings')||{};
+  $('sb-date').textContent = cfg.name || 'My Pump';
+}
+
+// ============================================================
+// SALES
+// ============================================================
+function populateNozzleSelect(){
+  const nozzles = DB.get('nozzles')||[];
+  const sel = $('s-nozzle');
+  sel.innerHTML = `<option value="">-- Select Nozzle --</option>`+nozzles.map(n=>`<option value="${n.id}">${n.id} (${n.fuel})</option>`).join('');
+}
+
+function populateStaffSelect(){
+  const staff = DB.get('staff')||[];
+  $('s-staff-sel').innerHTML = `<option value="">-- Select Staff --</option>`+staff.map(s=>`<option value="${s.name}">${s.name}</option>`).join('');
+}
+
+$('s-liters')?.addEventListener('input',autoCalcSale);
+$('s-rate')?.addEventListener('input',autoCalcSale);
+function autoCalcSale(){
+  const l=parseFloat($('s-liters')?.value)||0;
+  const r=parseFloat($('s-rate')?.value)||0;
+  if(l&&r) $('s-amount').value=(l*r).toFixed(2);
+}
+
+function saveSale(){
+  const date=$('s-date').value; const nozzle=$('s-nozzle').value;
+  const fuel=$('s-fuel').value; const liters=$('s-liters').value;
+  const rate=$('s-rate').value; const amount=$('s-amount').value;
+  const payment=$('s-payment').value; const staff=$('s-staff-sel').value;
+  const notes=$('s-notes').value;
+  if(!date||!fuel||!liters||!amount){toast('Fill date, fuel, litres and amount',true);return;}
+  DB.push('sales',{id:uid(),date,nozzle,fuel,liters:parseFloat(liters),rate:parseFloat(rate||0),amount:parseFloat(amount),payment,staff,notes,ts:Date.now()});
+  toast('Sale recorded ✓');
+  clearSaleForm(); renderSalesTable();
+}
+
+function clearSaleForm(){
+  ['s-nozzle','s-fuel','s-liters','s-rate','s-amount','s-notes'].forEach(id=>{const el=$(id);if(el)el.value=''});
+  $('s-payment').value='Cash';
+  $('s-date').value=today();
+}
+
+function renderSalesTable(){
+  const sales=DB.get('sales')||[];
+  const fd=$('sf-date')?.value;
+  const ff=$('sf-fuel')?.value;
+  let filtered=sales;
+  if(fd) filtered=filtered.filter(s=>s.date===fd);
+  if(ff) filtered=filtered.filter(s=>s.fuel===ff);
+  filtered=[...filtered].reverse();
+  const total=filtered.reduce((a,s)=>a+Number(s.amount),0);
+  const litres=filtered.reduce((a,s)=>a+Number(s.liters),0);
+  if($('sf-total'))$('sf-total').textContent=fmtINR(total);
+  if($('sf-liters'))$('sf-liters').textContent=fmtL(litres);
+  if($('sf-count'))$('sf-count').textContent=filtered.length;
+  const tb=$('sales-table'); if(!tb) return;
+  tb.innerHTML = filtered.length ? filtered.map(s=>`
+    <tr>
+      <td>${s.date}</td><td>${s.nozzle||'—'}</td>
+      <td><span class="badge badge-amber">${s.fuel}</span></td>
+      <td>${fmtL(s.liters)}</td><td>₹${Number(s.rate||0).toFixed(2)}</td>
+      <td style="color:var(--amber);font-weight:700">${fmtINR(s.amount)}</td>
+      <td><span class="badge badge-blue">${s.payment}</span></td>
+      <td>${s.staff||'—'}</td><td style="color:var(--sub)">${s.notes||'—'}</td>
+      <td><button class="btn-danger btn-sm" onclick="deleteSale('${s.id}')">Del</button></td>
+    </tr>`).join('') :
+    `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px">No records found</td></tr>`;
+}
+
+function deleteSale(id){ if(confirm('Delete this sale?')){ DB.remove('sales',id); renderSalesTable(); toast('Deleted'); }}
+function clearAllSales(){ if(confirm('Delete ALL sales? This cannot be undone.')){ DB.set('sales',[]); renderSalesTable(); toast('All sales cleared'); }}
+
+// ============================================================
+// PURCHASE
+// ============================================================
+$('p-liters')?.addEventListener('input',autoCalcPurchase);
+$('p-rate')?.addEventListener('input',autoCalcPurchase);
+function autoCalcPurchase(){
+  const l=parseFloat($('p-liters')?.value)||0;
+  const r=parseFloat($('p-rate')?.value)||0;
+  if(l&&r) $('p-amount').value=(l*r).toFixed(2);
+}
+
+function savePurchase(){
+  const date=$('p-date').value; const supplier=$('p-supplier').value;
+  const fuel=$('p-fuel').value; const liters=$('p-liters').value;
+  const rate=$('p-rate').value; const amount=$('p-amount').value;
+  const invoice=$('p-invoice').value; const status=$('p-status').value;
+  const notes=$('p-notes').value;
+  if(!date||!fuel||!liters||!amount){toast('Fill date, fuel, litres and amount',true);return;}
+  DB.push('purchases',{id:uid(),date,supplier,fuel,liters:parseFloat(liters),rate:parseFloat(rate||0),amount:parseFloat(amount),invoice,status,notes,ts:Date.now()});
+  toast('Purchase recorded ✓');
+  clearPurchaseForm(); renderPurchaseTable();
+}
+
+function clearPurchaseForm(){
+  ['p-supplier','p-liters','p-rate','p-amount','p-invoice','p-notes'].forEach(id=>{const el=$(id);if(el)el.value=''});
+  $('p-status').value='Paid'; $('p-date').value=today();
+}
+
+function renderPurchaseTable(){
+  const purchases=DB.get('purchases')||[];
+  const total=purchases.reduce((a,p)=>a+Number(p.amount),0);
+  const litres=purchases.reduce((a,p)=>a+Number(p.liters),0);
+  const pending=purchases.filter(p=>p.status==='Pending'||p.status==='Partial').reduce((a,p)=>a+Number(p.amount),0);
+  if($('p-total-val'))$('p-total-val').textContent=fmtINR(total);
+  if($('p-total-L'))$('p-total-L').textContent=fmtL(litres);
+  if($('p-pending-val'))$('p-pending-val').textContent=fmtINR(pending);
+  if($('p-count'))$('p-count').textContent=purchases.length;
+  const tb=$('purchase-table'); if(!tb) return;
+  const rev=[...purchases].reverse();
+  tb.innerHTML = rev.length ? rev.map(p=>`
+    <tr>
+      <td>${p.date}</td><td>${p.supplier||'—'}</td>
+      <td><span class="badge badge-green">${p.fuel}</span></td>
+      <td>${fmtL(p.liters)}</td><td>₹${Number(p.rate||0).toFixed(2)}</td>
+      <td style="color:var(--green);font-weight:700">${fmtINR(p.amount)}</td>
+      <td style="color:var(--sub)">${p.invoice||'—'}</td>
+      <td><span class="badge ${p.status==='Paid'?'badge-green':p.status==='Pending'?'badge-red':'badge-amber'}">${p.status}</span></td>
+      <td style="color:var(--sub)">${p.notes||'—'}</td>
+      <td><button class="btn-danger btn-sm" onclick="deletePurchase('${p.id}')">Del</button></td>
+    </tr>`).join('') :
+    `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px">No records</td></tr>`;
+}
+
+function deletePurchase(id){ if(confirm('Delete this purchase?')){ DB.remove('purchases',id); renderPurchaseTable(); toast('Deleted'); }}
+function clearAllPurchases(){ if(confirm('Delete ALL purchases?')){ DB.set('purchases',[]); renderPurchaseTable(); toast('Cleared'); }}
+
+// ============================================================
+// NOZZLES
+// ============================================================
+function addNozzle(){
+  const id=$('n-id').value.trim(); const fuel=$('n-fuel').value;
+  const open=$('n-open').value; const date=$('n-date').value;
+  if(!id||!fuel){toast('Enter nozzle ID and fuel type',true);return;}
+  const nozzles=DB.get('nozzles')||[];
+  if(nozzles.find(n=>n.id===id)){toast('Nozzle ID already exists',true);return;}
+  DB.push('nozzles',{id,fuel,openReading:parseFloat(open||0),date,addedOn:Date.now()});
+  toast('Nozzle added ✓');
+  $('n-id').value=''; $('n-open').value='';
+  renderNozzleGrid(); populateNozzleSelects();
+}
+
+function populateNozzleSelects(){
+  const nozzles=DB.get('nozzles')||[];
+  ['nl-nozzle','nf-nozzle'].forEach(id=>{
+    const el=$(id); if(!el) return;
+    const isFilter = id==='nf-nozzle';
+    el.innerHTML=(isFilter?`<option value="">All Nozzles</option>`:'')+nozzles.map(n=>`<option value="${n.id}">${n.id} (${n.fuel})</option>`).join('');
+  });
+}
+
+function saveNozzleLog(){
+  const date=$('nl-date').value; const nozzle=$('nl-nozzle').value;
+  const open=parseFloat($('nl-open').value)||0;
+  const close=parseFloat($('nl-close').value)||0;
+  const test=parseFloat($('nl-test').value)||0;
+  const rate=parseFloat($('nl-rate').value)||0;
+  if(!date||!nozzle||!close){toast('Fill date, nozzle and closing reading',true);return;}
+  const nozzles=DB.get('nozzles')||[];
+  const nz=nozzles.find(n=>n.id===nozzle);
+  const dispensed=Math.max(0,close-open);
+  const net=Math.max(0,dispensed-test);
+  const value=net*rate;
+  DB.push('nozzleLogs',{id:uid(),date,nozzle,fuel:nz?.fuel||'',open,close,dispensed,test,net,rate,value,ts:Date.now()});
+  toast('Reading saved ✓');
+  ['nl-open','nl-close','nl-test','nl-rate'].forEach(id=>{const el=$(id);if(el)el.value=''});
+  $('nl-date').value=today();
+  renderNozzleGrid(); renderNozzleLog();
+}
+
+function renderNozzleGrid(){
+  const nozzles=DB.get('nozzles')||[];
+  const logs=DB.get('nozzleLogs')||[];
+  const todayStr=today();
+  const el=$('nozzle-grid'); if(!el) return;
+  if(!nozzles.length){ el.innerHTML=`<div class="empty"><div class="empty-icon">🔩</div><div class="empty-text">No nozzles added yet</div></div>`; return; }
+  const typeMap={'Petrol':'petrol','Diesel':'diesel','Premium Petrol':'premium','CNG':'premium'};
+  el.innerHTML = nozzles.map(n=>{
+    const todayLogs=logs.filter(l=>l.nozzle===n.id&&l.date===todayStr);
+    const totalDisp=todayLogs.reduce((a,l)=>a+Number(l.dispensed||0),0);
+    const totalNet=todayLogs.reduce((a,l)=>a+Number(l.net||0),0);
+    const totalVal=todayLogs.reduce((a,l)=>a+Number(l.value||0),0);
+    const allLogs=logs.filter(l=>l.nozzle===n.id);
+    const lifetimeL=allLogs.reduce((a,l)=>a+Number(l.net||0),0);
+    return `<div class="nozzle-card ${typeMap[n.fuel]||''}">
+      <div class="nozzle-name">${n.id}</div>
+      <div class="nozzle-type">${n.fuel}</div>
+      <div class="nozzle-row"><span class="nozzle-row-label">Today Dispensed</span><span class="nozzle-row-val" style="color:var(--amber)">${fmtL(totalDisp)}</span></div>
+      <div class="nozzle-row"><span class="nozzle-row-label">Today Net</span><span class="nozzle-row-val" style="color:var(--green)">${fmtL(totalNet)}</span></div>
+      <div class="nozzle-row"><span class="nozzle-row-label">Today Value</span><span class="nozzle-row-val" style="color:var(--blue)">${fmtINR(totalVal)}</span></div>
+      <div class="nozzle-row"><span class="nozzle-row-label">Lifetime Net</span><span class="nozzle-row-val">${fmtL(lifetimeL)}</span></div>
+      <div style="margin-top:10px"><button class="btn-danger btn-sm" onclick="deleteNozzle('${n.id}')">Remove</button></div>
+    </div>`;
+  }).join('');
+}
+
+function renderNozzleLog(){
+  const logs=DB.get('nozzleLogs')||[];
+  const fd=$('nf-date')?.value; const fn=$('nf-nozzle')?.value;
+  let filtered=logs;
+  if(fd) filtered=filtered.filter(l=>l.date===fd);
+  if(fn) filtered=filtered.filter(l=>l.nozzle===fn);
+  filtered=[...filtered].reverse();
+  const tb=$('nozzle-log-table'); if(!tb) return;
+  tb.innerHTML = filtered.length ? filtered.map(l=>`
+    <tr>
+      <td>${l.date}</td><td style="font-weight:700">${l.nozzle}</td>
+      <td><span class="badge badge-amber">${l.fuel}</span></td>
+      <td>${Number(l.open||0).toFixed(3)}</td><td>${Number(l.close||0).toFixed(3)}</td>
+      <td style="color:var(--amber);font-weight:700">${fmtL(l.dispensed)}</td>
+      <td style="color:var(--red)">${fmtL(l.test)}</td>
+      <td style="color:var(--green);font-weight:700">${fmtL(l.net)}</td>
+      <td>₹${Number(l.rate||0).toFixed(2)}</td>
+      <td style="color:var(--blue);font-weight:700">${fmtINR(l.value)}</td>
+      <td><button class="btn-danger btn-sm" onclick="deleteNozzleLog('${l.id}')">Del</button></td>
+    </tr>`).join('') :
+    `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px">No readings found</td></tr>`;
+}
+
+function deleteNozzle(id){ if(confirm('Remove nozzle and all its logs?')){
+  DB.remove('nozzles',id);
+  const logs=(DB.get('nozzleLogs')||[]).filter(l=>l.nozzle!==id);
+  DB.set('nozzleLogs',logs);
+  renderNozzleGrid(); renderNozzleLog(); populateNozzleSelects(); toast('Nozzle removed');
+}}
+function deleteNozzleLog(id){ DB.remove('nozzleLogs',id); renderNozzleLog(); renderNozzleGrid(); toast('Deleted'); }
+
+// ============================================================
+// STAFF
+// ============================================================
+function addStaff(){
+  const name=$('st-name').value.trim(); const role=$('st-role').value;
+  const phone=$('st-phone').value; const shift=$('st-shift').value;
+  const salary=$('st-salary').value; const join=$('st-join').value;
+  if(!name){toast('Enter staff name',true);return;}
+  DB.push('staff',{id:uid(),name,role,phone,shift,salary:parseFloat(salary||0),join,active:true,addedOn:Date.now()});
+  toast('Staff added ✓');
+  ['st-name','st-phone','st-salary'].forEach(id=>{const el=$(id);if(el)el.value=''});
+  $('st-join').value=today();
+  renderStaffTable(); populateAttStaff(); populateStaffSelect();
+}
+
+function populateAttStaff(){
+  const staff=DB.get('staff')||[];
+  $('att-staff').innerHTML=`<option value="">-- Select --</option>`+staff.map(s=>`<option value="${s.name}">${s.name}</option>`).join('');
+}
+
+function saveAttendance(){
+  const date=$('att-date').value; const staff=$('att-staff').value;
+  const status=$('att-status').value; const notes=$('att-notes').value;
+  if(!date||!staff){toast('Select date and staff',true);return;}
+  DB.push('attendance',{id:uid(),date,staff,status,notes,ts:Date.now()});
+  toast('Attendance marked ✓');
+  $('att-notes').value=''; $('att-date').value=today();
+  renderAttendance();
+}
+
+function renderStaffTable(){
+  const staff=DB.get('staff')||[];
+  const tb=$('staff-table'); if(!tb) return;
+  tb.innerHTML = staff.length ? staff.map(s=>`
+    <tr>
+      <td style="font-weight:700">${s.name}</td>
+      <td><span class="badge badge-blue">${s.role}</span></td>
+      <td>${s.shift}</td><td>${s.phone||'—'}</td>
+      <td style="color:var(--green)">${s.salary?fmtINR(s.salary):'-'}</td>
+      <td>${s.join||'—'}</td>
+      <td><span class="badge ${s.active!==false?'badge-green':'badge-red'}">${s.active!==false?'Active':'Inactive'}</span></td>
+      <td style="display:flex;gap:6px">
+        <button class="btn-secondary btn-sm" onclick="toggleStaff('${s.id}')">${s.active!==false?'Deactivate':'Activate'}</button>
+        <button class="btn-danger btn-sm" onclick="deleteStaff('${s.id}')">Del</button>
+      </td>
+    </tr>`).join('') :
+    `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">No staff added</td></tr>`;
+}
+
+function renderAttendance(){
+  const att=DB.get('attendance')||[];
+  const fd=$('att-filter')?.value;
+  let filtered=att;
+  if(fd) filtered=filtered.filter(a=>a.date===fd);
+  filtered=[...filtered].reverse();
+  const tb=$('attendance-table'); if(!tb) return;
+  tb.innerHTML = filtered.length ? filtered.map(a=>`
+    <tr>
+      <td>${a.date}</td><td style="font-weight:700">${a.staff}</td>
+      <td><span class="badge ${a.status==='Present'?'badge-green':a.status==='Absent'?'badge-red':'badge-amber'}">${a.status}</span></td>
+      <td style="color:var(--sub)">${a.notes||'—'}</td>
+      <td><button class="btn-danger btn-sm" onclick="deleteAtt('${a.id}')">Del</button></td>
+    </tr>`).join('') :
+    `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">No records</td></tr>`;
+}
+
+function toggleStaff(id){
+  const staff=DB.get('staff')||[];
+  const s=staff.find(x=>x.id===id); if(!s) return;
+  s.active=!s.active; DB.set('staff',staff); renderStaffTable(); populateStaffSelect();
+}
+function deleteStaff(id){ if(confirm('Delete staff?')){ DB.remove('staff',id); renderStaffTable(); populateAttStaff(); populateStaffSelect(); toast('Deleted'); }}
+function deleteAtt(id){ DB.remove('attendance',id); renderAttendance(); toast('Deleted'); }
+
+// ============================================================
+// REPORTS
+// ============================================================
+function generateReport(){
+  const month=$('r-month').value; if(!month){toast('Select a month',true);return;}
+  const [yr,mo]=month.split('-');
+  const sales=DB.get('sales')||[];
+  const purchases=DB.get('purchases')||[];
+  const nozzleLogs=DB.get('nozzleLogs')||[];
+  const attendance=DB.get('attendance')||[];
+  const staff=DB.get('staff')||[];
+
+  const mSales=sales.filter(s=>s.date.startsWith(month));
+  const mPurch=purchases.filter(p=>p.date.startsWith(month));
+  const mNLogs=nozzleLogs.filter(l=>l.date.startsWith(month));
+  const mAtt=attendance.filter(a=>a.date.startsWith(month));
+
+  const totalSales=mSales.reduce((a,s)=>a+Number(s.amount),0);
+  const totalPurch=mPurch.reduce((a,s)=>a+Number(s.amount),0);
+  const totalL=mSales.reduce((a,s)=>a+Number(s.liters),0);
+
+  $('r-period').textContent=new Date(yr,mo-1).toLocaleString('en-IN',{month:'long',year:'numeric'});
+  $('r-total-sales').textContent=fmtINR(totalSales);
+  $('r-total-purchase').textContent=fmtINR(totalPurch);
+  $('r-profit').textContent=fmtINR(totalSales-totalPurch);
+  $('r-liters').textContent=fmtL(totalL);
+
+  // Daily trend
+  const daysInMonth=new Date(yr,mo,0).getDate();
+  const dayLabels=[],daySales=[];
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=`${month}-${String(d).padStart(2,'0')}`;
+    dayLabels.push(String(d));
+    daySales.push(mSales.filter(s=>s.date===ds).reduce((a,s)=>a+Number(s.amount),0));
+  }
+  makeChart('r-chart-daily','bar',dayLabels,[{label:'Sales (₹)',data:daySales,backgroundColor:'rgba(245,166,35,0.6)',borderColor:'#f5a623',borderWidth:1.5,borderRadius:4}]);
+
+  // Fuel pie
+  const fuels=['Petrol','Diesel','Premium Petrol','CNG'];
+  const colors=['#f5a623','#27c47a','#3d9cf5','#a78bfa'];
+  const fuelL=fuels.map(f=>mSales.filter(s=>s.fuel===f).reduce((a,s)=>a+Number(s.liters),0));
+  makeChart('r-chart-fuel','doughnut',fuels,[{data:fuelL,backgroundColor:colors.map(c=>c+'aa'),borderColor:colors,borderWidth:2}],{scales:{x:{display:false},y:{display:false}}});
+
+  // Fuel table
+  $('r-fuel-table').innerHTML=fuels.map(f=>{
+    const fs=mSales.filter(s=>s.fuel===f);
+    const l=fs.reduce((a,s)=>a+Number(s.liters),0);
+    const v=fs.reduce((a,s)=>a+Number(s.amount),0);
+    return `<tr><td>${f}</td><td>${fmtL(l)}</td><td>${fmtINR(v)}</td><td>${fs.length}</td></tr>`;
+  }).join('');
+
+  // Payment table
+  const payments=['Cash','UPI','Card','Credit'];
+  $('r-payment-table').innerHTML=payments.map(pm=>{
+    const ps=mSales.filter(s=>s.payment===pm);
+    const v=ps.reduce((a,s)=>a+Number(s.amount),0);
+    return `<tr><td>${pm}</td><td>${fmtINR(v)}</td><td>${ps.length}</td></tr>`;
+  }).join('');
+
+  // Nozzle table
+  const nozzles=DB.get('nozzles')||[];
+  $('r-nozzle-table').innerHTML=nozzles.map(n=>{
+    const nlogs=mNLogs.filter(l=>l.nozzle===n.id);
+    const disp=nlogs.reduce((a,l)=>a+Number(l.dispensed||0),0);
+    const test=nlogs.reduce((a,l)=>a+Number(l.test||0),0);
+    const net=nlogs.reduce((a,l)=>a+Number(l.net||0),0);
+    const val=nlogs.reduce((a,l)=>a+Number(l.value||0),0);
+    return `<tr><td style="font-weight:700">${n.id}</td><td>${n.fuel}</td><td>${fmtL(disp)}</td><td>${fmtL(test)}</td><td>${fmtL(net)}</td><td>${fmtINR(val)}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" style="text-align:center;color:var(--muted)">No nozzle data</td></tr>`;
+
+  // Staff attendance
+  $('r-staff-table').innerHTML=staff.map(s=>{
+    const sa=mAtt.filter(a=>a.staff===s.name);
+    const P=sa.filter(a=>a.status==='Present').length;
+    const A=sa.filter(a=>a.status==='Absent').length;
+    const H=sa.filter(a=>a.status==='Half Day').length;
+    const L=sa.filter(a=>a.status==='Leave').length;
+    const total=P+A+H+L;
+    const pct=total?((P+H*0.5)/total*100).toFixed(0)+'%':'—';
+    return `<tr><td style="font-weight:700">${s.name}</td><td>${s.role}</td><td style="color:var(--green)">${P}</td><td style="color:var(--red)">${A}</td><td style="color:var(--amber)">${H}</td><td style="color:var(--sub)">${L}</td><td style="font-weight:700">${pct}</td></tr>`;
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted)">No staff data</td></tr>`;
+
+  $('report-output').style.display='block';
+  toast('Report generated ✓');
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function loadSettings(){
+  const cfg=DB.get('settings')||{};
+  ['name','owner','location','license','phone'].forEach(k=>{ const el=$('cfg-'+k); if(el) el.value=cfg[k]||''; });
+  const prices=DB.get('prices')||{};
+  ['petrol','diesel','premium','cng'].forEach(k=>{ const el=$('price-'+k); if(el) el.value=prices[k]||''; });
+  $('sb-date').textContent=cfg.name||'My Pump';
+}
+
+function saveSettings(){
+  const cfg={};
+  ['name','owner','location','license','phone'].forEach(k=>{const el=$('cfg-'+k);if(el)cfg[k]=el.value;});
+  DB.set('settings',cfg);
+  $('sb-date').textContent=cfg.name||'My Pump';
+  toast('Settings saved ✓');
+}
+
+function savePrices(){
+  const prices={};
+  ['petrol','diesel','premium','cng'].forEach(k=>{const el=$('price-'+k);if(el)prices[k]=parseFloat(el.value)||0;});
+  DB.set('prices',prices);
+  toast('Prices updated ✓');
+}
+
+// ============================================================
+// DATA EXPORT / IMPORT
+// ============================================================
+function exportData(){
+  const data={
+    exported:new Date().toISOString(),
+    settings:DB.get('settings')||{},
+    prices:DB.get('prices')||{},
+    sales:DB.get('sales')||[],
+    purchases:DB.get('purchases')||[],
+    nozzles:DB.get('nozzles')||[],
+    nozzleLogs:DB.get('nozzleLogs')||[],
+    staff:DB.get('staff')||[],
+    attendance:DB.get('attendance')||[]
+  };
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`petroldesk_backup_${today()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('Data exported ✓');
+}
+
+function importData(){ $('import-file').click(); }
+function handleImport(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(data.sales) DB.set('sales',data.sales);
+      if(data.purchases) DB.set('purchases',data.purchases);
+      if(data.nozzles) DB.set('nozzles',data.nozzles);
+      if(data.nozzleLogs) DB.set('nozzleLogs',data.nozzleLogs);
+      if(data.staff) DB.set('staff',data.staff);
+      if(data.attendance) DB.set('attendance',data.attendance);
+      if(data.settings) DB.set('settings',data.settings);
+      if(data.prices) DB.set('prices',data.prices);
+      toast('Data imported ✓'); renderDashboard(); loadSettings();
+    }catch(err){ toast('Invalid file format',true); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+function resetAllData(){
+  if(!confirm('RESET ALL DATA? This will delete everything and cannot be undone!')) return;
+  if(!confirm('Are you absolutely sure? Final confirmation.')) return;
+  ['sales','purchases','nozzles','nozzleLogs','staff','attendance','settings','prices'].forEach(k=>DB.set(k,null));
+  toast('All data reset'); renderDashboard();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init(){
+  const now=new Date();
+  $('today-display').textContent=now.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  setDefaultDates();
+  renderDashboard();
+  populateStaffSelect();
+  populateNozzleSelect();
+  populateNozzleSelects();
+  populateAttStaff();
+  loadSettings();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
